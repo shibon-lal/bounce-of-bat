@@ -27,7 +27,7 @@ A fun and interactive bat-and-ball arcade game built using **React**, **Vite**, 
 Clone the repository:
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
+git clone git@github.com:shibon-lal/bounce-of-bat.git
 ```
 
 Navigate to the project folder:
