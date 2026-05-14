@@ -1,0 +1,163 @@
+import { useState, useEffect, useRef } from 'react'
+
+import './App.css';
+function App() {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const ballRef = useRef<HTMLDivElement | null>(null);
+  const paddleRef = useRef<HTMLDivElement | null>(null);
+  const intervalRef = useRef<number | null>(null);
+
+  const [position, setPosition] = useState({ x: 0, y: 0, min_x: 0, max_x: 0, min_y: 0, max_y: 0 }); // Position in pixels
+  const [ballPosition, setBallPosition] = useState({ x: 100, y: 0 }); // Position in pixels
+  const moveSpeed = 10; // px per key press
+  const boxWidth = 50;
+
+  function isCollision(ballRef: HTMLDivElement, paddleRef: HTMLDivElement): boolean {
+    const ballRect = ballRef.getBoundingClientRect();
+    const paddleRect = paddleRef.getBoundingClientRect();
+
+    return !(
+      ballRect.right < paddleRect.left ||
+      ballRect.left > paddleRect.right ||
+      ballRect.bottom < paddleRect.top ||
+      ballRect.top > paddleRect.bottom
+    );
+  }
+  useEffect(() => {
+    // Center the box on initial render
+    if (containerRef && containerRef.current) {
+      const width = containerRef.current.clientWidth;
+      const height = containerRef.current.clientHeight;
+      setPosition({ x: (width - boxWidth) / 2, y: height / 2, min_x: 0, max_x: width - 200, min_y: 0, max_y: (height - 10) });
+    }
+
+  }, [containerRef]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      switch (event.key) {
+        case "ArrowUp":
+          setPosition((prev) => {
+            const nextY = prev.y + moveSpeed;
+            return {
+              ...prev,
+              y: nextY > prev.max_y ? prev.max_y : nextY,
+            };
+          });
+          break;
+        case "ArrowDown":
+          setPosition((prev) => {
+            const nexty = prev.y - moveSpeed;
+            return {
+              ...prev,
+              y: nexty < prev.min_y ? prev.min_y : nexty
+            }
+          });
+          break;
+        case "ArrowLeft":
+          setPosition((prev) => {
+            const nextX = prev.x - moveSpeed;
+            return {
+              ...prev,
+              x: nextX < prev.min_x ? prev.min_x : nextX,
+            };
+          });
+          break;
+        case "ArrowRight":
+          setPosition((prev) => {
+            const nextX = prev.x + moveSpeed;
+            return {
+              ...prev,
+              x: nextX > prev.max_x ? prev.max_x : nextX,
+            };
+          });
+          break;
+        default:
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [position]);
+
+
+
+  useEffect(() => {
+    intervalRef.current = setInterval(() => {
+      setBallPosition((prev) => ({
+        x: prev.x,
+        y: prev.y + 2,
+      }));
+    }, 100);
+
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (ballRef.current && paddleRef.current) {
+        const collided = isCollision(ballRef.current, paddleRef.current);
+        if (collided) {
+          console.log("Collision detected!");
+          if (intervalRef.current) clearInterval(intervalRef.current);
+          // bounce top
+        }
+      }
+    }, 10);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <>
+      <div className="h-screen overflow-hidden">
+        {/* Header */}
+        <div className="top-0 left-0 w-full flex justify-center bg-white z-50 p-2 shadow fixed">
+          <h1 className="text-2xl font-bold">Bounce of Bat</h1>
+        </div>
+
+        {/* Game Area */}
+        <div className="w-screen h-screen flex justify-center items-center bg-gray-100 pt-16">
+          <div
+            className="w-[80%] h-[70%] bg-blue-200 relative overflow-hidden"
+            ref={containerRef}
+          >
+            {/* Ball */}
+            <div
+              id="ballRef"
+              ref={ballRef}
+              style={{
+                position: 'absolute',
+                left: ballPosition.x,
+                top: ballPosition.y,
+                width: '20px',
+                height: '20px',
+                borderRadius: '50%',
+                backgroundColor: 'blue',
+                transition: 'left 0.2s ease, top 0.2s ease',
+              }}
+            />
+
+            {/* Bat */}
+            <div 
+              className="w-50 h-3 bg-amber-800 absolute transition-all duration-100"
+              ref={paddleRef}
+              style={{
+                left: `${position.x}px`,
+                bottom: `${position.y}px`,
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+    </>
+  )
+}
+
+export default App
